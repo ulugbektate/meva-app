@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+    <title>MEVA - Unified Agricultural Ecosystem</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.5.1/dist/confetti.browser.min.js"></script>
+    <style>
+        :root { 
+            --bg-main: #f8fafc; 
+            --bg-card: #ffffff; 
+            --bg-inner: #f1f5f9; 
+            --text-main: #0f172a; 
+            --border-color: #eeeeee; 
+            --accent: #22c55e;
+            --meva-green: #27ae60; 
+            --meva-dark: #1e8449; 
+            --meva-light: #ebf5fb; 
+        }
+        
+        body.dark-mode { 
+            --bg-main: #0f172a; 
+            --bg-card: #1e293b; 
+            --bg-inner: #0f172a; 
+            --text-main: #f8fafc; 
+            --border-color: #334155; 
+        }
+        
+        body { 
+            background-color: var(--bg-main); 
+            color: var(--text-main); 
+            transition: all 0.3s ease; 
+            overflow-x: hidden; 
+            padding-bottom: 90px; 
+        }
+        
+        .card-custom { 
+            background-color: var(--bg-card); 
+            border: 1px solid var(--border-color); 
+            color: var(--text-main); 
+        }
+        
+        .inner-block { 
+            background-color: var(--bg-inner); 
+            border-radius: 1.5rem; 
+            transition: background 0.3s ease; 
+        }
+        
+        .app-screen { display: none; min-height: 100vh; }
+        .app-screen.active { display: block; animation: fadeIn 0.3s ease; }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        
+        .bottom-nav { 
+            position: fixed; 
+            bottom: 0; left: 0; right: 0; 
+            background: var(--bg-card); 
+            border-top: 1px solid var(--border-color); 
+            display: flex; 
+            z-index: 50; 
+        }
+        
+        .nav-item.active { 
+            color: var(--accent); 
+            border-top: 3px solid var(--accent); 
+        }
+        
+        .modal { 
+            display: none; 
+            position: fixed; 
+            inset: 0; 
+            background: rgba(0,0,0,0.9); 
+            z-index: 100; 
+            align-items: center; 
+            justify-content: center; 
+            padding: 20px; 
+            backdrop-filter: blur(8px); 
+        }
+        .modal.active { display: flex; }
+        
+        .story-circle { 
+            width: 72px; height: 72px; 
+            border: 3px solid var(--accent); 
+            padding: 2px; 
+            border-radius: 50%; 
+            cursor: pointer; 
+            flex-shrink: 0; 
+            object-fit: cover; 
+        }
+        
+        /* Logistics Styles */
+        .status-container { 
+            background: rgba(255,255,255,0.2); 
+            padding: 5px 12px; 
+            border-radius: 50px; 
+            display: flex; 
+            align-items: center; 
+            gap: 8px; 
+            cursor: pointer; 
+        }
+        
+        .status-dot { width: 10px; height: 10px; border-radius: 50%; background: #bdc3c7; }
+        .dot-online { background: #2ecc71; box-shadow: 0 0 8px #2ecc71; }
+        
+        .load-card { 
+            background: var(--bg-card); 
+            border-radius: 16px; 
+            padding: 20px; 
+            margin-bottom: 15px; 
+            border: 1px solid var(--border-color); 
+            transition: transform 0.2s; 
+        }
+        
+        .price-tag { color: var(--meva-green); font-size: 24px; font-weight: 800; }
+        .weight-badge { 
+            background: var(--meva-light); 
+            color: var(--meva-dark); 
+            padding: 4px 10px; 
+            border-radius: 6px; 
+            font-size: 12px; 
+            font-weight: 700; 
+        }
+        
+        .route-path { 
+            margin: 15px 0; 
+            border-left: 2px dashed var(--meva-green); 
+            padding-left: 20px; 
+            position: relative; 
+        }
+        
+        .node { position: relative; margin-bottom: 15px; font-size: 15px; }
+        .node::before { 
+            content: ''; position: absolute; left: -26px; top: 4px; 
+            width: 10px; height: 10px; border-radius: 50%; 
+            background: white; border: 2px solid var(--meva-green); 
+        }
+        .node-end::before { background: var(--meva-green); }
+        
+        .btn-meva { 
+            width: 100%; background: var(--meva-green); color: white; border: none; 
+            padding: 15px; border-radius: 12px; font-weight: bold; font-size: 16px; cursor: pointer; 
+        }
+        
+        .tracking-ui { text-align: center; padding: 40px 20px; }
+        .map-box { 
+            height: 200px; background: #dfe6e9; border-radius: 20px; 
+            display: flex; align-items: center; justify-content: center; margin-bottom: 20px; 
+        }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes celebrate { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .celebration-card { animation: celebrate 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        
+        @media (min-width: 1024px) {
+            .bottom-nav { top: 112px; bottom: auto; flex-direction: column; width: 240px; height: calc(100vh - 112px); border-right: 1px solid var(--border-color); border-top: none; }
+            .harvest-container { margin-left: 240px; }
+            .nav-item.active { border-top: none; border-left: 4px solid var(--accent); background: rgba(34, 197, 94, 0.05); }
+        }
+    </style>
+</head>
+<body onkeydown="handleKeyboard(event)">
+
+    <div id="systemPortal" class="fixed inset-0 bg-slate-950 z-[200] flex flex-col items-center justify-center p-6 text-white text-center">
+        <div class="mb-10 text-center">
+            <a href="https://ibb.co/LXvQsQ53" target="_blank" class="block hover:scale-105 transition-transform cursor-pointer">
+                <img src="https://i.ibb.co/Q7R6QyqF/lighter-logo-png.png" alt="MEVA-ultimate-logo" border="0" class="w-48 h-auto mx-auto mb-6 drop-shadow-2xl">
+            </a>
+            <h1 class="text-5xl font-black italic tracking-tighter uppercase">MEVA SYSTEM</h1>
+            <p class="text-slate-400 mt-4" data-lang="portal_sub">Select platform to launch</p>
+        </div>
+        
+        <div id="portal-apps" class="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl">
+            <div onclick="showHarvestGateway()" class="bg-slate-900 border border-slate-800 p-8 rounded-[2.5rem] hover:border-green-500 cursor-pointer transition-all group text-center">
+                <i class="fas fa-seedling text-3xl text-green-500 mb-4"></i>
+                <h3 class="text-2xl font-bold" data-lang="harvest">Harvest</h3>
+            </div>
+            <div onclick="enterApp('logistics')" class="bg-slate-900 border border-slate-800 p-8 rounded-[2.5rem] hover:border-blue-500 cursor-pointer transition-all group text-center">
+                <i class="fas fa-truck text-3xl text-blue-500 mb-4"></i>
+                <h3 class="text-2xl font-bold" data-lang="logistics">Logistics</h3>
+            </div>
+            <div onclick="enterApp('global')" class="bg-slate-900 border border-slate-800 p-8 rounded-[2.5rem] hover:border-indigo-500 cursor-pointer transition-all group text-center">
+                <i class="fas fa-globe text-3xl text-indigo-500 mb-4"></i>
+                <h3 class="text-2xl font-bold" data-lang="global">Global</h3>
+            </div>
+        </div>
+        
+        <div id="harvest-gateway" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6 w-full max-w-2xl">
+            <div onclick="enterApp('harvest', 'gardener')" class="bg-green-600 p-10 rounded-[2.5rem] cursor-pointer hover:scale-105 transition text-white text-center">
+                <i class="fas fa-hand-holding-seedling text-4xl mb-4"></i>
+                <h3 class="text-2xl font-black uppercase">Gardener</h3>
+            </div>
+            <div onclick="enterApp('harvest', 'business')" class="bg-blue-600 p-10 rounded-[2.5rem] cursor-pointer hover:scale-105 transition text-white text-center">
+                <i class="fas fa-briefcase text-4xl mb-4"></i>
+                <h3 class="text-2xl font-black uppercase">Business</h3>
+            </div>
+            <button onclick="hideHarvestGateway()" class="md:col-span-2 text-xs font-bold text-slate-500 uppercase mt-4">Back to main system</button>
+        </div>
+    </div>
+
+    <nav id="appHeader" class="hidden card-custom sticky top-0 z-[60] p-4 px-8 flex justify-between items-center shadow-sm">
+        <div class="flex items-center gap-3 cursor-pointer" onclick="exitToPortal()">
+            <img id="headerLogo" src="https://i.ibb.co/rRvbXbsV/image.png" alt="MEVA-logo" border="0" class="h-20 w-auto">
+        </div>
+        
+        <div id="logisticsHeaderStatus" class="hidden status-container" style="background: var(--meva-green); color: white;" onclick="toggleMevaStatus()">
+            <div id="statusDot" class="status-dot"></div>
+            <span id="statusText" style="font-size: 12px; font-weight: bold;">OFFLINE</span>
+        </div>
+        
+        <div class="flex items-center gap-6">
+            <button onclick="toggleDarkMode()" class="text-xl p-2 rounded-full transition hover:bg-slate-100 dark:hover:bg-slate-800">
+                <i class="fas fa-moon" id="themeIcon"></i>
+            </button>
+            <i class="fas fa-bell text-gray-400"></i>
+            <div class="w-8 h-8 bg-slate-200 rounded-full border border-gray-300"></div>
+        </div>
+    </nav>
+
+    <section id="app-harvest" class="app-screen">
+        <div class="harvest-container">
+            
+            <div id="harvest-home" class="tab-content active p-6 max-w-6xl mx-auto pb-24 lg:pb-6">
+                <h2 id="home-title" class="text-3xl font-black mb-8 italic" data-lang="avail_harv">Available Harvests</h2>
+                <div id="cropGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"></div>
+            </div>
+
+            <div id="harvest-discover" class="tab-content p-6 max-w-6xl mx-auto pb-24 lg:pb-6">
+                <h2 id="discover-title" class="text-3xl font-black mb-6 italic uppercase" data-lang="disc_gard">Discover Gardens</h2>
+                <div class="card-custom p-8 rounded-3xl shadow-sm mb-8">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <label class="text-xs font-black text-gray-400 uppercase tracking-widest" data-lang="sel_reg">Select Region (12 Districts)</label>
+                            <select id="regionFilter" onchange="filterCrops()" class="w-full inner-block p-4 font-bold mt-2 border-none outline-none">
+                                <option value="all" data-lang="uzb_all">Uzbekistan (All)</option>
+                                <option value="Andijan">Andijan</option>
+                                <option value="Bukhara">Bukhara</option>
+                                <option value="Fergana">Fergana</option>
+                                <option value="Jizzakh">Jizzakh</option>
+                                <option value="Khorazm">Khorazm</option>
+                                <option value="Namangan">Namangan</option>
+                                <option value="Navoiy">Navoiy</option>
+                                <option value="Kashkadarya">Kashkadarya</option>
+                                <option value="Samarkand">Samarkand</option>
+                                <option value="Syrdarya">Syrdarya</option>
+                                <option value="Surkhandarya">Surkhandarya</option>
+                                <option value="Tashkent">Tashkent</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="text-xs font-black text-gray-400 uppercase tracking-widest" data-lang="fruit_type">Fruit Type</label>
+                            <select id="typeFilter" onchange="filterCrops()" class="w-full inner-block p-4 font-bold mt-2 border-none outline-none">
+                                <option value="all" data-lang="all_var">All Varieties</option>
+                                <option value="xurmo">Xurmo</option>
+                                <option value="apple">Apple</option>
+                                <option value="grapes">Grapes</option>
+                                <option value="cherry">Cherry</option>
+                                <option value="cucumber">Cucumber</option>
+                                <option value="lemon">Lemon</option>
+                                <option value="melon">Melon</option>
+                                <option value="apricot">Apricot</option>
+                                <option value="pear">Pear</option>
+                                <option value="tomato">Tomato</option>
+                                <option value="potato">Potato</option>
+                                <option value="watermelon">Watermelon</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div id="discoverResults" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"></div>
+            </div>
+
+            <div id="harvest-account" class="tab-content p-6 max-w-4xl mx-auto pb-24 lg:pb-6">
+                <div class="card-custom rounded-[2.5rem] p-10 shadow-sm border">
+                    <h2 class="text-2xl font-black italic mb-6" data-lang="acc_sett">Account Settings</h2>
+                    <div id="account-dynamic-content"></div>
+                </div>
+            </div>
+
+            <nav class="bottom-nav">
+                <button onclick="switchTab('harvest-home', this)" id="nav-harvest-home" class="nav-item active flex-1 py-4 flex flex-col items-center">
+                    <i class="fas fa-home text-xl"></i><span class="text-[10px] font-black mt-1 uppercase" data-lang="home">Home</span>
+                </button>
+                <button onclick="switchTab('harvest-discover', this)" id="nav-harvest-discover" class="nav-item flex-1 py-4 flex flex-col items-center">
+                    <i class="fas fa-search text-xl"></i><span class="text-[10px] font-black mt-1 uppercase" data-lang="discover">Discover</span>
+                </button>
+                <button onclick="switchTab('harvest-account', this)" id="nav-harvest-account" class="nav-item flex-1 py-4 flex flex-col items-center">
+                    <i class="fas fa-user-circle text-xl"></i><span class="text-[10px] font-black mt-1 uppercase" data-lang="account">Account</span>
+                </button>
+                <button onclick="exitToPortal()" class="flex-1 py-4 flex flex-col items-center text-red-500 border-l border-gray-100 dark:border-slate-800">
+                    <i class="fas fa-th-large text-xl"></i><span class="text-[10px] font-black mt-1 uppercase" data-lang="apps">Apps</span>
+                </button>
+            </nav>
+        </div>
+    </section>
+
+    <section id="app-logistics" class="app-screen">
+        <div class="harvest-container">
+            
+            <div id="logistics-loads" class="tab-content active p-6 max-w-2xl mx-auto">
+                <h2 class="text-2xl font-black mb-6" data-lang="avail_freight">Available Freight</h2>
+                
+                <div class="load-card">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="price-tag">$1,420</span>
+                        <span class="weight-badge">Dry Van | 42k lbs</span>
+                    </div>
+                    <div class="route-path">
+                        <div class="node"><b>Pickup:</b> Tashkent, UZ</div>
+                        <div class="node node-end"><b>Drop:</b> Samarkand, UZ</div>
+                    </div>
+                    <button class="btn-meva" onclick="acceptMevaLoad('Tashkent to Samarkand', 1420)">BOOK LOAD</button>
+                </div>
+                
+                <div class="load-card">
+                    <div class="flex justify-between items-center mb-4">
+                        <span class="price-tag">$3,100</span>
+                        <span class="weight-badge">Reefer | 38k lbs</span>
+                    </div>
+                    <div class="route-path">
+                        <div class="node"><b>Pickup:</b> Almaty, KZ</div>
+                        <div class="node node-end"><b>Drop:</b> Tashkent, UZ</div>
+                    </div>
+                    <button class="btn-meva" onclick="acceptMevaLoad('Almaty to Tashkent', 3100)">BOOK LOAD</button>
+                </div>
+            </div>
+
+            <div id="logistics-trip" class="tab-content p-6 max-w-2xl mx-auto">
+                <div id="emptyTrip" class="tracking-ui">
+                    <i class="fas fa-truck-moving fa-4x mb-6" style="color: #dcdde1;"></i>
+                    <h3 class="text-2xl font-bold mb-2" data-lang="no_ship">No Active Shipments</h3>
+                    <p style="color: #7f8c8d;" data-lang="accepted_msg">Accepted loads will appear here for GPS tracking.</p>
+                </div>
+                
+                <div id="activeTrip" class="tracking-ui" style="display:none;">
+                    <div class="map-box">
+                        <i class="fas fa-map-marked-alt fa-4x" style="color: #b2bec3;"></i>
+                    </div>
+                    <h3 id="currentRouteTitle" class="text-xl font-bold"></h3>
+                    <p id="currentRoutePayout" class="text-green-600 font-black text-2xl my-4"></p>
+                    <button class="btn-meva" style="background:#2ecc71" onclick="finishMevaTrip()" data-lang="arrived">ARRIVED AT DESTINATION</button>
+                </div>
+            </div>
+
+            <div id="logistics-wallet" class="tab-content p-6 max-w-2xl mx-auto">
+                <h2 class="text-2xl font-black mb-6" data-lang="wallet">Driver Earnings</h2>
+                <div class="load-card text-center">
+                    <p class="text-gray-400 font-bold" data-lang="balance">Balance Available</p>
+                    <h1 class="text-5xl font-black my-4 text-slate-800">$8,240.50</h1>
+                    <button class="btn-meva mt-4" style="background:var(--meva-dark)" data-lang="payout">Payout to Bank</button>
+                </div>
+            </div>
+
+            <nav class="bottom-nav">
+                <button onclick="switchTab('logistics-loads', this)" id="nav-logistics-loads" class="nav-item active flex-1 py-4 flex flex-col items-center">
+                    <i class="fas fa-search-location text-xl"></i><span class="text-[10px] uppercase font-black mt-1" data-lang="loads">Loads</span>
+                </button>
+                <button onclick="switchTab('logistics-trip', this)" id="nav-logistics-trip" class="nav-item flex-1 py-4 flex flex-col items-center">
+                    <i class="fas fa-shipping-fast text-xl"></i><span class="text-[10px] uppercase font-black mt-1" data-lang="active">Active</span>
+                </button>
+                <button onclick="switchTab('logistics-wallet', this)" id="nav-logistics-wallet" class="nav-item flex-1 py-4 flex flex-col items-center">
+                    <i class="fas fa-wallet text-xl"></i><span class="text-[10px] uppercase font-black mt-1" data-lang="wallet">Wallet</span>
+                </button>
+                <button onclick="exitToPortal()" class="flex-1 py-4 flex flex-col items-center text-red-500 border-l border-gray-100 dark:border-slate-800">
+                    <i class="fas fa-th-large text-xl"></i><span class="text-[10px] font-black mt-1 uppercase" data-lang="apps">Apps</span>
+                </button>
+            </nav>
+        </div>
+    </section>
+
+    <div id="mainModal" class="modal">
+        <div id="modalContainer" class="card-custom rounded-[2.5rem] w-full max-w-2xl p-6 md:p-10 relative overflow-hidden shadow-2xl">
+            <button onclick="closeModal()" class="absolute top-6 right-6 text-2xl font-black text-gray-300 hover:text-black z-50">&times;</button>
+            <div id="modalBody"></div>
+        </div>
+    </div>
+
+    <script>
+        const translations = {
+            en: {
+                portal_sub: "Select platform to launch", harvest: "Harvest", logistics: "Logistics", global: "Global", 
+                avail_harv: "Available Harvests", disc_gard: "Discover Gardens", sel_reg: "Select Region", uzb_all: "Uzbekistan (All)", 
+                home: "Home", discover: "Discover", account: "Account", apps: "Apps", acc_sett: "Account Settings", 
+                details: "Details", publish: "Publish", verified_gard: "Verified Gardener", verified_buy: "Verified Buyer", 
+                completed: "COMPLETED", harv_resume: "Harvest Resume", pub_ann: "Publish Announcement", fruit_sort: "Fruit Sort", 
+                volume: "Volume", price: "Price", upl_photo: "Upload Photos", story_title: "My Garden", 
+                xurmo: "Honey Xurmo", cucumber: "Cucumber", apple: "Winter Apples", grapes: "Andijon Black", 
+                cherry: "Kukand Cherry", lemon: "Lemon", melon: "Melon", apricot: "Apricot", pear: "Pear", 
+                tomato: "Tomato", potato: "Potato", g_apple: "Green Apple", watermelon: "Watermelon", 
+                mails: "Mails", accept: "ACCEPT", reject: "REJECT", congrats: "CONGRATULATIONS!", deal_done: "The deal is sealed! Business will contact you soon.", 
+                tare: "Tare Weight", rej_title: "Reason for Rejection", rej_price: "Price is too low", feedback: "Buyer Feedback", 
+                top_biz: "Top Buyers", disc_biz: "Discover Businesses", thanks_notif: "Response sent. Thank you.", discuss: "DISCUSS",
+                avail_freight: "Available Freight", no_ship: "No Active Shipments", arrived: "ARRIVED", loads: "Loads", 
+                active: "Active", wallet: "Wallet", payout: "Payout", balance: "Balance Available", accepted_msg: "Accepted loads will appear here for GPS tracking.",
+                andijan: "Andijan", bukhara: "Bukhara", fergana: "Fergana", namangan: "Namangan", samarkand: "Samarkand", 
+                tashkent: "Tashkent", jizzakh: "Jizzakh", khorazm: "Khorazm", navoiy: "Navoiy", kashkadarya: "Kashkadarya", 
+                syrdarya: "Syrdarya", surkhandarya: "Surkhandarya", bus_loc: "Andijan, New City", username: "Username", phone: "Phone", save: "Save",
+                view_all: "View All", settings: "Settings"
+            },
+            ru: {
+                portal_sub: "Выберите платформу", harvest: "Урожай", logistics: "Логистика", global: "Экспорт", 
+                avail_harv: "Доступный Урожай", disc_gard: "Найти Сады", sel_reg: "Регион", uzb_all: "Весь Узбекистан", 
+                home: "Главная", discover: "Поиск", account: "Аккаунт", apps: "Сервисы", acc_sett: "Настройки Аккаунта", 
+                details: "Подробнее", publish: "Опубликовать", verified_gard: "Проверенный Садовод", verified_buy: "Проверенный Покупатель", 
+                completed: "ЗАВЕРШЕНО", harv_resume: "Резюме Урожая", pub_ann: "Опубликовать", fruit_sort: "Сорт", 
+                volume: "Объем", price: "Цена", upl_photo: "Загрузить Фото", story_title: "Мой Сад", 
+                xurmo: "Медовая Хурма", cucumber: "Огурцы", apple: "Зимние Яблоки", grapes: "Андижон Кора", 
+                cherry: "Кокандская Черешня", lemon: "Лимон", melon: "Дыня", apricot: "Абрикос", pear: "Груша", 
+                tomato: "Помидоры", potato: "Картофель", g_apple: "Зеленое Яблоко", watermelon: "Арбуз", 
+                mails: "Сообщения", accept: "ПРИНЯТЬ", reject: "ОТКЛОНИТЬ", congrats: "ПОЗДРАВЛЯЕМ!", deal_done: "Сделка официально заключена! Бизнес свяжется с вами.", 
+                tare: "Вес Тары", rej_title: "Причина Отказа", rej_price: "Низкая цена", feedback: "Отзывы", 
+                top_biz: "Покупатели", disc_biz: "Найти Бизнес", thanks_notif: "Ответ отправлен. Спасибо.", discuss: "ОБСУДИТЬ",
+                avail_freight: "Доступные Грузы", no_ship: "Нет Активных Перевозок", arrived: "ПРИБЫЛ", loads: "Грузы", 
+                active: "Актив", wallet: "Кошелек", payout: "Выплата", balance: "Доступный Баланс", accepted_msg: "Принятые грузы появятся здесь.",
+                andijan: "Андижан", bukhara: "Бухара", fergana: "Фергана", namangan: "Наманган", samarkand: "Самарканд", 
+                tashkent: "Ташкент", jizzakh: "Джизак", khorazm: "Хорезм", navoiy: "Навои", kashkadarya: "Кашкадарья", 
+                syrdarya: "Сырдарья", surkhandarya: "Сурхандарья", bus_loc: "Андижан, Новый Город", username: "Логин", phone: "Телефон", save: "Сохранить",
+                view_all: "Посмотреть все", settings: "Настройки"
+            },
+            uz: {
+                portal_sub: "Platformani tanlang", harvest: "Hosil", logistics: "Logistika", global: "Eksport", 
+                avail_harv: "Mavjud Hosillar", disc_gard: "Bog'larni Qidirish", sel_reg: "Viloyat", uzb_all: "O'zbekiston (Barchasi)", 
+                home: "Asosiy", discover: "Qidirish", account: "Akkaunt", apps: "Ilovalar", acc_sett: "Akkaunt Sozlamalari", 
+                details: "Batafsil", publish: "E'lon qilish", verified_gard: "Tasdiqlangan Bog'bon", verified_buy: "Tasdiqlangan Xaridor", 
+                completed: "YAKUNLANDI", harv_resume: "Hosil Rezyumesi", pub_ann: "E'lon Joylash", fruit_sort: "Meva Navi", 
+                volume: "Hajmi", price: "Narxi", upl_photo: "Rasm Yuklash", story_title: "Mening Bog'im", 
+                xurmo: "Asal Xurmo", cucumber: "Bodring", apple: "Qishki Olma", grapes: "Andijon Qora", 
+                cherry: "Qo'qon Gilos", lemon: "Limon", melon: "Qovun", apricot: "O'rik", pear: "Nok", 
+                tomato: "Pomidor", potato: "Kartoshka", g_apple: "Yashil Olma", watermelon: "Tarbuz", 
+                mails: "Xabarlar", accept: "QABUL QILISH", reject: "RAD ETISH", congrats: "TABRIKLAYMIZ!", deal_done: "Kelishuv tuzildi! Biznes tez orada bog'lanadi.", 
+                tare: "Tara Og'irligi", rej_title: "Rad Etish Sababi", rej_price: "Narx juda past", feedback: "Xaridor Fikri", 
+                top_biz: "Top Xaridorlar", disc_biz: "Bizneslarni Qidirish", thanks_notif: "Javob yuborildi. Rahmat.", discuss: "MUHOKAMA",
+                avail_freight: "Mavjud Yuklar", no_ship: "Faol Yuklar Yo'q", arrived: "YETIB KELDI", loads: "Yuklar", 
+                active: "Faol", wallet: "Hamyon", payout: "Pul Yechish", balance: "Mavjud Balans", accepted_msg: "Qabul qilingan yuklar shu yerda ko'rinadi.",
+                andijan: "Andijon", bukhara: "Buxoro", fergana: "Farg'ona", namangan: "Namangan", samarkand: "Samarqand", 
+                tashkent: "Toshkent", jizzakh: "Jizzax", khorazm: "Xorazm", navoiy: "Navoiy", kashkadarya: "Qashqadaryo", 
+                syrdarya: "Sirdaryo", surkhandarya: "Surxondaryo", bus_loc: "Andijon, Yangi Shahar", username: "Login", phone: "Telefon", save: "Saqlash",
+                view_all: "Barchasini Ko'rish", settings: "Sozlamalar"
+            },
+            kk: {
+                portal_sub: "Платформаны таңдаңыз", harvest: "Егін", logistics: "Логистика", global: "Экспорт", 
+                avail_harv: "Қолжетімді Егіндер", disc_gard: "Бақтарды Іздеу", sel_reg: "Аймақ", uzb_all: "Өзбекстан (Барлығы)", 
+                home: "Басты бет", discover: "Іздеу", account: "Аккаунт", apps: "Сервистер", acc_sett: "Аккаунт Баптаулары", 
+                details: "Толығырақ", publish: "Жариялау", verified_gard: "Расталған Бағбан", verified_buy: "Расталған Сатып алушы", 
+                completed: "АЯҚТАЛДЫ", harv_resume: "Егін Түйіндемесі", pub_ann: "Хабарландыру", fruit_sort: "Сұрпы", 
+                volume: "Көлемі", price: "Бағасы", upl_photo: "Сурет жүктеу", story_title: "Менің Бағым", 
+                xurmo: "Бал Құрма", cucumber: "Қияр", apple: "Қысқы Алма", grapes: "Әндіжан Қара", 
+                cherry: "Қоқан Шие", lemon: "Лимон", melon: "Қауын", apricot: "Өрік", pear: "Алмұрт", 
+                tomato: "Қызанақ", potato: "Картоп", g_apple: "Жасыл Алма", watermelon: "Қарбыз", 
+                mails: "Хабарламалар", accept: "ҚАБЫЛДАУ", reject: "БАС ТАРТУ", congrats: "ҚҰТТЫҚТАЙМЫЗ!", deal_done: "Келісім жасалды! Бизнес жақында хабарласады.", 
+                tare: "Тара Салмағы", rej_title: "Бас тарту себебі", rej_price: "Баға тым төмен", feedback: "Пікірлер", 
+                top_biz: "Үздік Сатып алушылар", disc_biz: "Бизнестерді Іздеу", thanks_notif: "Жауап жіберілді. Рахмет.", discuss: "ТАЛҚЫЛАУ",
+                avail_freight: "Қолжетімді Жүктер", no_ship: "Белсенді Жүктер Жоқ", arrived: "КЕЛДІ", loads: "Жүктер", 
+                active: "Белсенді", wallet: "Әмиян", payout: "Ақша Шығару", balance: "Қолжетімді Баланс", accepted_msg: "Қабылданған жүктер осында көрінеді.",
+                andijan: "Әндіжан", bukhara: "Бұхара", fergana: "Ферғана", namangan: "Наманған", samarkand: "Самарқанд", 
+                tashkent: "Ташкент", jizzakh: "Жызақ", khorazm: "Хорезм", navoiy: "Навои", kashkadarya: "Қашқадария", 
+                syrdarya: "Сырдария", surkhandarya: "Сурхандария", bus_loc: "Әндіжан, Жаңа Қала", username: "Логин", phone: "Телефон", save: "Сақтау",
+                view_all: "Барлығын көру", settings: "Баптаулар"
+            }
+        };
+
+        let currentLang = 'en';
+        let currentRole = 'business';
+        let currentStoryIdx = 0;
+        let onlineStatus = false;
+
+        const crops = [
+            { id: 1, nameKey: "xurmo", regionKey: "Namangan", price: 0.85, img: "https://i.ibb.co/DHwM8Fwx/xurmo.jpg", owner: "Salimjon G'ofurov", feedback: "Soil quality seems great. Some minor delays, but overall gardener and fruit is okay." },
+            { id: 2, nameKey: "cucumber", regionKey: "Fergana", price: 0.45, img: "https://i.ibb.co/1fvzDwsq/cucumber.jpg", owner: "Murod Shox", feedback: "Gardener is okay. Fresh cucumbers." },
+            { id: 3, nameKey: "grapes", regionKey: "Andijan", price: 1.20, img: "https://i.ibb.co/9m49kLqC/grapes.jpg", owner: "Dilshod", feedback: "Professional gardener. Good batch." },
+            { id: 4, nameKey: "cherry", regionKey: "Namangan", price: 2.10, img: "https://i.ibb.co/p6CDcm5z/gilos.jpg", owner: "Botir Aka", feedback: "Tasty cherry. Batch is okay." },
+            { id: 5, nameKey: "lemon", regionKey: "Tashkent", price: 1.80, img: "https://i.ibb.co/bjnQYvjF/lemon.jpg", owner: "Akmaljon", feedback: "Communication slow, but fruit is okay." },
+            { id: 6, nameKey: "melon", regionKey: "Jizzakh", price: 0.50, img: "https://i.ibb.co/zVmGyVhT/melon.jpg", owner: "Abduali Aka", feedback: "Honey melons are sweet. Batch okay." },
+            { id: 7, nameKey: "apricot", regionKey: "Fergana", price: 1.40, img: "https://i.ibb.co/21H77VqQ/orik.jpg", owner: "Jahongir", feedback: "Firm apricots. Gardener fine." },
+            { id: 8, nameKey: "pear", regionKey: "Namangan", price: 1.10, img: "https://i.ibb.co/yFYZQZSV/pear.jpg", owner: "Salimjon", feedback: "Consistent batch. Fruit is okay." },
+            { id: 9, nameKey: "tomato", regionKey: "Tashkent", price: 0.90, img: "https://i.ibb.co/5WycgGnr/pomidor.jpg", owner: "G'ayrat Aka", feedback: "Standard quality tomatoes." },
+            { id: 10, nameKey: "potato", regionKey: "Samarkand", price: 0.35, img: "https://i.ibb.co/mVXj83r7/potato.jpg", owner: "Shavkat", feedback: "Clean organic potatoes." },
+            { id: 11, nameKey: "g_apple", regionKey: "Tashkent", price: 0.55, img: "https://i.ibb.co/svWPr8jv/semerenka.jpg", owner: "Dilshod", feedback: "Crisp green apples." },
+            { id: 12, nameKey: "watermelon", regionKey: "Jizzakh", price: 0.25, img: "https://i.ibb.co/XxjLYvYJ/watermelon.jpg", owner: "Otabek", feedback: "Sweet watermelons." },
+            { id: 13, nameKey: "apple", regionKey: "Andijan", price: 0.60, img: "https://i.ibb.co/ycd66YGb/olma.jpg", owner: "Zokirjon", feedback: "Satisfactory apples." }
+        ];
+
+        const stories = [
+            "https://i.ibb.co/mCNHJY7N/bog1.jpg", 
+            "https://i.ibb.co/YFX3MBhh/bog2.jpg", 
+            "https://i.ibb.co/fdvjR5fC/bog3.jpg"
+        ];
+        
+        const businesses = [
+            { name: "Andijan Export LLC", loc: "Andijan", stats: "1200t/yr", user: "@and_export", phone: "+998 94 000" }
+        ];
+
+        // LOGISTICS FUNCTIONS
+        function toggleMevaStatus() {
+            onlineStatus = !onlineStatus;
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('statusText');
+            if(onlineStatus) { 
+                dot.classList.add('dot-online'); 
+                text.innerText = 'ONLINE'; 
+            } else { 
+                dot.classList.remove('dot-online'); 
+                text.innerText = 'OFFLINE'; 
+            }
+        }
+
+        function acceptMevaLoad(title, price) {
+            if(!onlineStatus) { 
+                alert("Please go ONLINE in the header."); 
+                return; 
+            }
+            alert("Confirmed: " + title); 
+            document.getElementById('currentRouteTitle').innerText = title;
+            document.getElementById('currentRoutePayout').innerText = "$" + price + " Payout";
+            document.getElementById('emptyTrip').style.display = 'none'; 
+            document.getElementById('activeTrip').style.display = 'block';
+            switchTab('logistics-trip', document.getElementById('nav-logistics-trip'));
+        }
+
+        function finishMevaTrip() { 
+            alert("Delivered! Payout sent to wallet."); 
+            document.getElementById('emptyTrip').style.display = 'block'; 
+            document.getElementById('activeTrip').style.display = 'none'; 
+            switchTab('logistics-wallet', document.getElementById('nav-logistics-wallet')); 
+        }
+
+        // SYSTEM NAVIGATION
+        function showHarvestGateway() { 
+            document.getElementById('portal-apps').classList.add('hidden'); 
+            document.getElementById('harvest-gateway').classList.remove('hidden'); 
+        }
+        
+        function hideHarvestGateway() { 
+            document.getElementById('portal-apps').classList.remove('hidden'); 
+            document.getElementById('harvest-gateway').classList.add('hidden'); 
+        }
+
+        function enterApp(app, role = 'business') {
+            currentRole = role; 
+            document.getElementById('systemPortal').style.display = 'none';
+            document.getElementById('appHeader').classList.remove('hidden');
+            document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('active'));
+            document.getElementById('app-'+app).classList.add('active');
+            
+            // Only Logistics changes the header text, normal logo stays for others
+            if(app === 'logistics') { 
+                document.getElementById('logisticsHeaderStatus').classList.remove('hidden'); 
+                // In a real app, you might swap the logo image source here too, but we removed the text completely above.
+            } else { 
+                document.getElementById('logisticsHeaderStatus').classList.add('hidden'); 
+            }
+            setLanguage(currentLang);
+        }
+
+        function switchTab(tabId, element) {
+            // Remove active classes
+            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+            
+            // Show new tab
+            const content = document.getElementById(tabId);
+            if(content) content.classList.add('active');
+            
+            // Highlight nav button
+            if(element) element.classList.add('active');
+            
+            // Trigger specific renders
+            if(tabId === 'harvest-discover') renderDiscover();
+        }
+
+        // LANGUAGE & RENDERING
+        function setLanguage(lang) {
+            currentLang = lang; 
+            document.querySelectorAll('[data-lang]').forEach(el => { 
+                const key = el.getAttribute('data-lang'); 
+                if (translations[lang][key]) el.innerText = translations[lang][key]; 
+            });
+            
+            if(document.getElementById('app-harvest').classList.contains('active')) {
+                const l = translations[currentLang];
+                document.getElementById('home-title').innerText = currentRole === 'business' ? l.avail_harv : l.top_biz;
+                document.getElementById('discover-title').innerText = currentRole === 'business' ? l.disc_gard : l.disc_biz;
+            }
+            renderAccount(); 
+            renderCrops(); 
+            closeModal();
+        }
+
+        function renderCrops() {
+            const grid = document.getElementById('cropGrid');
+            const l = translations[currentLang];
+            
+            if(currentRole === 'business') {
+                grid.innerHTML = crops.map(c => `
+                    <div class="card-custom rounded-[2.5rem] overflow-hidden group shadow-sm border-none transition-all hover:shadow-xl">
+                        <img src="${c.img}" class="w-full h-64 object-cover transition duration-500 group-hover:scale-105">
+                        <div class="p-8">
+                            <div class="flex justify-between items-start mb-1">
+                                <h3 class="text-2xl font-black italic uppercase tracking-tighter">${l[c.nameKey]}</h3>
+                                <p class="text-green-600 font-black text-xl italic">$${c.price}/kg</p>
+                            </div>
+                            <p class="text-[10px] text-gray-400 font-black uppercase mb-6">
+                                <i class="fas fa-map-marker-alt text-green-500"></i> ${c.regionKey}
+                            </p>
+                            <button onclick="viewDetails(${c.id})" class="w-full bg-slate-900 text-white py-4 rounded-2xl font-black text-xs uppercase hover:bg-green-600 transition shadow-lg">${l.details}</button>
+                        </div>
+                    </div>
+                `).join('');
+            } else {
+                grid.innerHTML = businesses.map(b => `
+                    <div class="card-custom rounded-[2.5rem] p-8 shadow-sm border-none">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-2xl font-black italic uppercase tracking-tighter">${b.name}</h3>
+                            <i class="fas fa-shield-check text-blue-500 text-2xl"></i>
+                        </div>
+                        <div class="inner-block p-4 mb-4">
+                            <p class="text-[10px] font-black text-gray-400 uppercase">Capacity</p>
+                            <p class="text-xl font-bold">${b.stats}</p>
+                        </div>
+                        <p class="text-[10px] font-bold text-gray-400 italic">${b.loc}</p>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function renderAccount() {
+            const container = document.getElementById('account-dynamic-content');
+            const l = translations[currentLang];
+            
+            if (currentRole === 'gardener') {
+                container.innerHTML = `
+                    <div class="flex items-center gap-6 mb-10 overflow-x-auto py-2 no-scrollbar">
+                        <div onclick="openSettings()" class="story-circle flex items-center justify-center inner-block border-2 border-dashed border-gray-300">
+                            <i class="fas fa-cog text-gray-400"></i>
+                        </div>
+                        ${stories.map((s, idx) => `<img src="${s}" onclick="viewStory(${idx})" class="story-circle">`).join('')}
+                    </div>
+                    <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
+                        <div>
+                            <h3 class="text-4xl font-black italic mb-1 tracking-tight">Salimjon G'ofurov</h3>
+                            <p class="text-green-500 font-bold uppercase text-xs">${l.verified_gard}</p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="openMail()" class="bg-blue-500 text-white p-4 rounded-2xl relative shadow-lg">
+                                <i class="fas fa-envelope"></i><span class="absolute -top-1 -right-1 bg-red-500 text-[10px] px-1.5 rounded-full border border-white">1</span>
+                            </button>
+                            <button onclick="openPublish()" class="bg-green-500 text-white px-8 py-4 rounded-2xl font-black text-sm uppercase shadow-lg shadow-green-500/20">${l.publish}</button>
+                        </div>
+                    </div>
+                    <div class="bg-green-500 text-white p-6 rounded-3xl shadow-lg mb-8">
+                        <h4 class="text-[10px] font-black uppercase tracking-widest opacity-80 mb-4">${l.harv_resume}</h4>
+                        <div class="flex items-center justify-between">
+                            <div><p class="text-2xl font-black">45t</p><p class="text-[10px] uppercase font-bold">Total Sold</p></div>
+                            <button onclick="viewAllPosts()" class="bg-white text-green-600 px-4 py-2 rounded-xl text-[10px] font-black uppercase">${l.view_all}</button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                container.innerHTML = `
+                    <div class="flex items-center gap-6 mb-10">
+                        <div onclick="openSettings()" class="story-circle flex items-center justify-center inner-block border-2 border-dashed border-gray-300">
+                            <i class="fas fa-cog text-gray-400"></i>
+                        </div>
+                    </div>
+                    <div class="flex justify-between items-center mb-10">
+                        <div>
+                            <h3 class="text-4xl font-black italic tracking-tight uppercase">Zokirjon Aka</h3>
+                            <p class="text-blue-500 font-bold uppercase text-xs italic">${l.verified_buy}</p>
+                        </div>
+                        <button onclick="openMail()" class="bg-blue-500 text-white p-4 rounded-3xl relative shadow-lg">
+                            <i class="fas fa-envelope text-2xl"></i>
+                        </button>
+                    </div>
+                    <div class="space-y-4 inner-block p-6 font-bold italic text-sm">
+                        <p class="flex justify-between border-b border-gray-200 pb-2"><span>Login:</span><span>@zokir_biz</span></p>
+                        <p class="flex justify-between border-b border-gray-200 pb-2"><span>Phone:</span><span>+998 94 444 55 66</span></p>
+                        <p class="flex justify-between"><span>Location:</span><span>Andijan, New City</span></p>
+                    </div>
+                `;
+            }
+        }
+
+        // MODAL LOGIC (STORIES, BARGAIN, PUBLISH, DETAILS)
+        function viewStory(idx) { 
+            currentStoryIdx = idx; 
+            updateStoryModal(); 
+            document.getElementById('mainModal').classList.add('active'); 
+        }
+        
+        function updateStoryModal() { 
+            const l = translations[currentLang]; 
+            document.getElementById('modalBody').innerHTML = `
+                <div class="relative flex items-center justify-center group">
+                    <button onclick="event.stopPropagation(); currentStoryIdx=(currentStoryIdx-1+stories.length)%stories.length; updateStoryModal();" class="absolute left-4 z-10 bg-black/40 text-white w-10 h-10 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><i class="fas fa-chevron-left"></i></button>
+                    <img src="${stories[currentStoryIdx]}" class="max-w-full max-h-[75vh] object-contain rounded-[2.5rem] shadow-2xl">
+                    <button onclick="event.stopPropagation(); currentStoryIdx=(currentStoryIdx+1)%stories.length; updateStoryModal();" class="absolute right-4 z-10 bg-black/40 text-white w-10 h-10 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition"><i class="fas fa-chevron-right"></i></button>
+                    <p class="absolute bottom-6 left-1/2 -translate-x-1/2 text-white font-black italic text-sm uppercase bg-black/40 px-6 py-2 rounded-full backdrop-blur-sm">${l.story_title} ${currentStoryIdx+1}/3</p>
+                </div>
+            `; 
+        }
+        
+        function handleKeyboard(e) { 
+            if(document.getElementById('mainModal').classList.contains('active')) { 
+                if(e.key === 'ArrowRight') { currentStoryIdx=(currentStoryIdx+1)%stories.length; updateStoryModal(); } 
+                if(e.key === 'ArrowLeft') { currentStoryIdx=(currentStoryIdx-1+stories.length)%stories.length; updateStoryModal(); } 
+            } 
+        }
+
+        function openMail() { 
+            const l = translations[currentLang];
+            const sender = currentRole === 'gardener' ? "Andijan Export LLC" : "Salimjon G'ofurov"; 
+            document.getElementById('modalBody').innerHTML = `
+                <h3 class="text-3xl font-black italic mb-8 underline decoration-blue-500 uppercase">${l.mails}</h3>
+                <div onclick="openBargain()" class="p-6 inner-block border-l-8 border-blue-500 shadow-sm cursor-pointer hover:scale-[1.01] transition-transform">
+                    <div class="flex justify-between items-start mb-1">
+                        <span class="text-[10px] font-black uppercase text-blue-500 tracking-tighter">From: ${sender}</span>
+                        <span class="bg-red-500 text-white text-[8px] px-1.5 py-0.5 rounded-full font-bold uppercase">OFFER</span>
+                    </div>
+                    <p class="font-black text-sm italic">New Bargaining Offer from ${sender}</p>
+                </div>
+            `; 
+            document.getElementById('mainModal').classList.add('active'); 
+        }
+
+        function openBargain() { 
+            const l = translations[currentLang]; 
+            if(currentRole === 'gardener') { 
+                document.getElementById('modalBody').innerHTML = `
+                    <div class="flex items-center gap-4 mb-6">
+                        <button onclick="openMail()" class="text-gray-400 font-bold"><i class="fas fa-arrow-left"></i> BACK</button>
+                    </div>
+                    <div class="inner-block p-6 border-l-8 border-blue-500 shadow-sm mb-6">
+                        <ul class="space-y-3 text-sm italic font-medium">
+                            <li>• Proposed Price: <span class="font-black text-green-600">$0.80 / kg</span></li>
+                            <li>• Packaging: <span class="font-bold">Wooden Boxes</span></li>
+                            <li>• ${l.tare}: <span class="font-bold">2 kg deduction</span></li>
+                            <li>• Collection: <span class="font-bold">Next 3-4 days</span></li>
+                        </ul>
+                    </div>
+                    <div class="grid grid-cols-1 gap-3">
+                        <button onclick="acceptOffer()" class="bg-green-500 text-white py-4 rounded-2xl font-black text-sm shadow-lg uppercase">${l.accept}</button>
+                        <button onclick="rejectOffer()" class="bg-red-500 text-white py-4 rounded-2xl font-black text-sm uppercase">${l.reject}</button>
+                        <button onclick="discussDeal()" class="bg-blue-500 text-white py-4 rounded-2xl font-black text-sm uppercase">${l.discuss}</button>
+                    </div>
+                `; 
+            } else { 
+                document.getElementById('modalBody').innerHTML = `<p class="text-center italic animate-pulse">Waiting for response...</p>`; 
+            } 
+        }
+
+        function acceptOffer() { 
+            const l = translations[currentLang]; 
+            document.getElementById('modalBody').innerHTML = `
+                <div class="text-center celebration-card p-10">
+                    <div class="w-24 h-24 bg-green-500 rounded-full flex items-center justify-center mx-auto mb-6 text-white text-4xl shadow-xl shadow-green-500/30">
+                        <i class="fas fa-check-double"></i>
+                    </div>
+                    <h2 class="text-4xl font-black italic tracking-tighter mb-4">${l.congrats}</h2>
+                    <p class="text-gray-400 font-bold italic mb-8">${l.deal_done}</p>
+                    <button onclick="closeModal()" class="bg-slate-950 text-white px-10 py-4 rounded-2xl font-black text-sm uppercase">Close</button>
+                </div>
+            `; 
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 }, colors: ['#22c55e', '#ffffff'] }); 
+        }
+
+        function rejectOffer() { 
+            const l = translations[currentLang]; 
+            document.getElementById('modalBody').innerHTML = `
+                <h3 class="text-2xl font-black italic mb-8 uppercase text-red-500">${l.rej_title}</h3>
+                <div class="space-y-4">
+                    <button onclick="submitResponse()" class="w-full inner-block p-5 font-bold italic text-left">1. ${l.rej_price}</button>
+                    <button onclick="submitResponse()" class="w-full inner-block p-5 font-bold italic text-left">2. Tare Weight too high</button>
+                </div>
+            `; 
+        }
+
+        function discussDeal() { 
+            const l = translations[currentLang]; 
+            document.getElementById('modalBody').innerHTML = `
+                <h3 class="text-xl font-black italic mb-6 uppercase">${l.discuss}</h3>
+                <textarea placeholder="Write counter-offer..." class="w-full inner-block p-6 h-40 font-bold outline-none border border-slate-200 mb-4"></textarea>
+                <button onclick="submitResponse()" class="w-full bg-blue-500 text-white py-5 rounded-2xl font-black uppercase shadow-lg">Send</button>
+            `; 
+        }
+
+        function submitResponse() { 
+            const l = translations[currentLang]; 
+            document.getElementById('modalBody').innerHTML = `
+                <div class="text-center p-10">
+                    <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6 text-blue-500 text-2xl">
+                        <i class="fas fa-paper-plane"></i>
+                    </div>
+                    <p class="text-xl font-black italic mb-8">${l.thanks_notif}</p>
+                </div>
+            `; 
+        }
+
+        function viewAllPosts() { 
+            const l = translations[currentLang]; 
+            document.getElementById('modalBody').innerHTML = `
+                <h3 class="text-3xl font-black italic mb-8 uppercase">${l.view_all}</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    ${crops.slice(0,5).map(c => `
+                        <div class="inner-block p-4 text-center">
+                            <img src="${c.img}" class="h-32 w-full object-cover rounded-2xl mb-4">
+                            <p class="text-xs font-black uppercase italic">${l[c.nameKey]}</p>
+                        </div>
+                    `).join('')}
+                </div>
+            `; 
+            document.getElementById('mainModal').classList.add('active'); 
+        }
+
+        function viewDetails(id) { 
+            const c = crops.find(crop => crop.id === id);
+            const l = translations[currentLang]; 
+            document.getElementById('modalBody').innerHTML = `
+                <div class="flex flex-col md:flex-row gap-8">
+                    <img src="${c.img}" class="w-full md:w-1/2 h-72 object-cover rounded-[2.5rem] shadow-xl">
+                    <div class="flex-grow">
+                        <h2 class="text-4xl font-black mb-1 italic tracking-tighter uppercase">${l[c.nameKey]}</h2>
+                        <p class="text-[10px] text-gray-400 font-black mb-6 uppercase"><i class="fas fa-map-marker-alt text-green-500"></i> ${c.regionKey}</p>
+                        <div class="inner-block p-6 border-dashed border-slate-300 mb-6">
+                            <p class="text-2xl font-black italic mb-6">${c.owner}</p>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button class="bg-green-500 text-white py-4 rounded-2xl font-black text-sm uppercase shadow-lg">Phone</button>
+                                <button onclick="openMail()" class="bg-blue-500 text-white py-4 rounded-2xl font-black text-sm uppercase shadow-lg">Mails</button>
+                            </div>
+                        </div>
+                        <h4 class="text-[10px] font-black uppercase text-gray-400 mb-4 tracking-widest italic">${l.feedback}</h4>
+                        <div class="p-4 inner-block text-xs italic font-medium leading-relaxed">"${c.feedback}"</div>
+                    </div>
+                </div>
+            `; 
+            document.getElementById('mainModal').classList.add('active'); 
+        }
+
+        function openSettings() { 
+            const l = translations[currentLang]; 
+            document.getElementById('modalBody').innerHTML = `
+                <h3 class="text-3xl font-black italic mb-8 underline decoration-green-500">${l.settings}</h3>
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="setLanguage('en')" class="p-4 rounded-xl border-2 ${currentLang==='en'?'border-green-500 bg-green-500 text-white':'border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-white'} font-bold transition">English</button>
+                    <button onclick="setLanguage('ru')" class="p-4 rounded-xl border-2 ${currentLang==='ru'?'border-green-500 bg-green-500 text-white':'border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-white'} font-bold transition">Русский</button>
+                    <button onclick="setLanguage('uz')" class="p-4 rounded-xl border-2 ${currentLang==='uz'?'border-green-500 bg-green-500 text-white':'border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-white'} font-bold transition">O'zbek</button>
+                    <button onclick="setLanguage('kk')" class="p-4 rounded-xl border-2 ${currentLang==='kk'?'border-green-500 bg-green-500 text-white':'border-slate-200 bg-slate-100 text-slate-800 dark:border-slate-700 dark:bg-slate-800 dark:text-white'} font-bold transition">Қазақша</button>
+                </div>
+            `; 
+            document.getElementById('mainModal').classList.add('active'); 
+        }
+
+        function openPublish() { 
+            const l = translations[currentLang]; 
+            document.getElementById('modalBody').innerHTML = `
+                <h3 class="text-3xl font-black italic mb-8 underline decoration-green-500">${l.publish}</h3>
+                <div class="space-y-6">
+                    <input type="text" placeholder="${l.fruit_sort}" class="w-full inner-block p-5 font-black outline-none border border-slate-200">
+                    <div class="grid grid-cols-2 gap-4">
+                        <input type="number" placeholder="${l.volume}" class="inner-block p-5 outline-none border border-slate-200">
+                        <input type="number" placeholder="${l.price}" class="inner-block p-5 outline-none border border-slate-200">
+                    </div>
+                    <div class="h-32 inner-block border-2 border-dashed border-slate-300 flex flex-col items-center justify-center text-gray-400">
+                        <i class="fas fa-camera text-2xl mb-1"></i><p class="text-[10px] font-bold uppercase">${l.upl_photo}</p>
+                    </div>
+                    <button onclick="submitResponse()" class="w-full bg-green-600 text-white py-5 rounded-[2rem] font-black text-sm uppercase shadow-lg shadow-green-500/20">${l.pub_ann}</button>
+                </div>
+            `; 
+            document.getElementById('mainModal').classList.add('active'); 
+        }
+
+        // UTILITIES
+        function exitToPortal() { 
+            document.getElementById('systemPortal').style.display = 'flex'; 
+            document.getElementById('appHeader').classList.add('hidden'); 
+            hideHarvestGateway(); 
+        }
+        
+        function closeModal() { 
+            document.getElementById('mainModal').classList.remove('active'); 
+        }
+        
+        function toggleDarkMode() { 
+            document.body.classList.toggle('dark-mode'); 
+            const icon = document.getElementById('themeIcon'); 
+            icon.className = document.body.classList.contains('dark-mode') ? 'fas fa-sun' : 'fas fa-moon'; 
+            document.getElementById('headerLogo').src = document.body.classList.contains('dark-mode') ? 'https://i.ibb.co/Q7R6QyqF/lighter-logo-png.png' : 'https://i.ibb.co/rRvbXbsV/image.png';
+        }
+
+        function filterCrops() { 
+            renderCrops(); 
+        }
+        
+        function renderDiscover() { 
+            const grid = document.getElementById('discoverResults');
+            const l = translations[currentLang]; 
+            
+            if(currentRole === 'business') { 
+                grid.innerHTML = crops.map(c => `
+                    <div class="card-custom rounded-3xl p-4 shadow-sm border-none" onclick="viewDetails(${c.id})">
+                        <img src="${c.img}" class="w-full h-32 object-cover rounded-2xl mb-4 group-hover:opacity-80 transition">
+                        <p class="text-xs font-black uppercase tracking-tighter">${l[c.nameKey]}</p>
+                    </div>
+                `).join(''); 
+            } else { 
+                grid.innerHTML = businesses.map(b => `
+                    <div class="card-custom rounded-3xl p-4 shadow-sm border-none text-center">
+                        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-2 text-blue-600">
+                            <i class="fas fa-industry"></i>
+                        </div>
+                        <p class="text-xs font-black uppercase tracking-tighter">${b.name}</p>
+                        <p class="text-[8px] font-bold text-gray-400 mt-1">${b.loc}</p>
+                    </div>
+                `).join(''); 
+            } 
+        }
+    </script>
+</body>
+</html>
